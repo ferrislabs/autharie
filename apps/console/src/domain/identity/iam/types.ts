@@ -11,6 +11,7 @@ export type IamOperation =
   | { type: 'applications.list'; page?: number; limit?: number; search?: string }
   | { type: 'applications.get'; id: string }
   | { type: 'admin_access.issue' }
+  | { type: 'admin_user.issue' }
 
 export interface IamRequestBody {
   realm: string

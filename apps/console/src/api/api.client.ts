@@ -797,6 +797,7 @@ export namespace Schemas {
       }
     | { id: string; type: 'applications.get' }
     | { type: 'admin_access.issue' }
+    | { type: 'admin_user.issue' }
   export type IamPending = { status: string }
   export type IamRequestData = { request_id: string }
   export type IamRequestAccepted = { data: IamRequestData }
