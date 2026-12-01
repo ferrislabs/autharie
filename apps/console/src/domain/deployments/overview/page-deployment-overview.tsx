@@ -5,6 +5,7 @@ import { DeploymentStatusBadge } from '../pages/ui/components/deployment-status'
 import type { DeploymentStatus } from '../types/deployment'
 import { failureNotice } from './failure'
 import { AdminAccessCard, type AdminAccessProps } from './admin-access-card'
+import { AdminUserCard, type AdminUserProps } from './admin-user-card'
 import { ActivityFeed, type ActivityEntry } from './activity-feed'
 import { AvailabilityHistory, type AvailabilityDay } from './availability-history'
 import { DeploymentActions, type DeploymentPower } from './deployment-actions'
@@ -36,6 +37,7 @@ export interface PageDeploymentOverviewProps {
   clusterPanel?: React.ReactNode
   power?: DeploymentPower
   adminAccess?: AdminAccessProps
+  adminUser?: AdminUserProps
 }
 
 const FRAME = 'mx-auto w-full max-w-6xl space-y-6 px-6 py-8'
@@ -162,6 +164,7 @@ export function PageDeploymentOverview(props: PageDeploymentOverviewProps) {
         ) : (
           <ActivityFeed entries={props.activity} />
         )}
+        {props.adminUser && <AdminUserCard {...props.adminUser} />}
         {props.adminAccess && <AdminAccessCard {...props.adminAccess} />}
       </div>
 

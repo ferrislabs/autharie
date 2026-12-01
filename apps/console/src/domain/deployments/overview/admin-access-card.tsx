@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Copy, Eye, EyeOff, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -12,67 +12,13 @@ import {
 } from '@/components/ui/dialog'
 import { Spinner } from '@/components/ui/spinner'
 import type { IamView } from '@/domain/identity/iam/iam-view'
+import { CopyButton, Field, Secret } from './credential-fields'
 import { curlCommands, REPLACE_WARNING, tokenUrlOf, type AdminAccess } from './admin-access'
 
 export interface AdminAccessProps {
   endpoint: string
   view: IamView<AdminAccess>
   onIssue: () => void
-}
-
-function CopyButton({ value, label }: { value: string; label: string }) {
-  const [copied, setCopied] = useState(false)
-
-  return (
-    <Button
-      type='button'
-      variant='ghost'
-      size='icon'
-      aria-label={label}
-      onClick={() => {
-        void navigator.clipboard.writeText(value)
-        setCopied(true)
-        window.setTimeout(() => setCopied(false), 1500)
-      }}
-    >
-      {copied ? <Check className='h-4 w-4' /> : <Copy className='h-4 w-4' />}
-    </Button>
-  )
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className='space-y-1'>
-      <p className='text-xs font-medium text-muted-foreground'>{label}</p>
-      <div className='flex items-center justify-between gap-2 rounded-md border px-3 py-1'>
-        {children}
-      </div>
-    </div>
-  )
-}
-
-function Secret({ value }: { value: string }) {
-  const [shown, setShown] = useState(false)
-
-  return (
-    <Field label='Client secret'>
-      <code className='min-w-0 flex-1 truncate font-mono text-sm'>
-        {shown ? value : '•'.repeat(24)}
-      </code>
-      <div className='flex shrink-0'>
-        <Button
-          type='button'
-          variant='ghost'
-          size='icon'
-          aria-label={shown ? 'Hide secret' : 'Reveal secret'}
-          onClick={() => setShown(!shown)}
-        >
-          {shown ? <EyeOff className='h-4 w-4' /> : <Eye className='h-4 w-4' />}
-        </Button>
-        <CopyButton value={value} label='Copy secret' />
-      </div>
-    </Field>
-  )
 }
 
 function Issued({ access, endpoint }: { access: AdminAccess; endpoint: string }) {
@@ -92,7 +38,7 @@ function Issued({ access, endpoint }: { access: AdminAccess; endpoint: string })
         <code className='min-w-0 flex-1 truncate font-mono text-sm'>{access.clientId}</code>
         <CopyButton value={access.clientId} label='Copy client id' />
       </Field>
-      <Secret value={access.clientSecret} />
+      <Secret label='Client secret' value={access.clientSecret} />
       <Field label='Token URL'>
         <code className='min-w-0 flex-1 truncate font-mono text-sm'>{tokenUrl}</code>
         <CopyButton value={tokenUrl} label='Copy token URL' />
@@ -120,8 +66,8 @@ export function AdminAccessCard({ endpoint, view, onIssue }: AdminAccessProps) {
       <CardHeader>
         <CardTitle>Admin access</CardTitle>
         <CardDescription>
-          A client secret that administers this deployment&apos;s FerrisKey. Use it to create
-          your first admin user.
+          A client secret that administers this deployment&apos;s FerrisKey, for scripts and
+          automation. To sign in yourself, use Your admin account.
         </CardDescription>
       </CardHeader>
       <CardContent className='space-y-4'>

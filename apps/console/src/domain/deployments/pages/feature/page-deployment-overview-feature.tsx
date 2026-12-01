@@ -26,6 +26,7 @@ import { useIamAction } from '@/domain/identity/iam/hooks/use-iam-action'
 import { toActivity } from '../../overview/activity'
 import { toAvailabilityDays, unobservedDays } from '../../overview/availability'
 import { canIssueAdminAccess, parseAdminAccess } from '../../overview/admin-access'
+import { parseAdminUser } from '../../overview/admin-user'
 import {
   adminUrlOf,
   endpointOf,
@@ -43,6 +44,7 @@ import { previousWindow, seriesFor, windowFor, type Window } from '../../overvie
 import { KIND_LABELS } from '../../types/deployment'
 
 const ISSUE_ADMIN_ACCESS = { type: 'admin_access.issue' } as const
+const ISSUE_ADMIN_USER = { type: 'admin_user.issue' } as const
 
 const METRICS: MetricKey[] = ['requests', 'logins', 'active_users', 'token_events']
 
@@ -72,6 +74,7 @@ export default function PageDeploymentOverviewFeature() {
 
   const { can } = useMyPermissions()
   const adminAccess = useIamAction('master', ISSUE_ADMIN_ACCESS, parseAdminAccess)
+  const adminUser = useIamAction('master', ISSUE_ADMIN_USER, parseAdminUser)
   const stop = useStopDeployment()
   const start = useStartDeployment()
 
@@ -136,23 +139,32 @@ export default function PageDeploymentOverviewFeature() {
   const resizable =
     profile && credentialId && isResizable(subject, deployment.data?.provisioning)
 
+  const mayIssueAdmin =
+    !!endpoint &&
+    canIssueAdminAccess({
+      kind: subject.kind,
+      running: subject.status === 'successful',
+      mayManage: can(CAN.manageInstances),
+      endpoint,
+    })
+  const consoleUrl = adminUrlOf(endpoint, subject.kind)
+
   return (
     <PageDeploymentOverview
       name={subject.name}
       engine={KIND_LABELS[subject.kind]}
       status={subject.status}
       failureReason={subject.failure_reason}
-      adminUrl={adminUrlOf(endpoint, subject.kind)}
+      adminUrl={consoleUrl}
       banner={notice && <ProvisioningNoticeBanner notice={notice} />}
       adminAccess={
-        endpoint &&
-        canIssueAdminAccess({
-          kind: subject.kind,
-          running: subject.status === 'successful',
-          mayManage: can(CAN.manageInstances),
-          endpoint,
-        })
+        mayIssueAdmin && endpoint
           ? { endpoint, view: adminAccess.view, onIssue: adminAccess.run }
+          : undefined
+      }
+      adminUser={
+        mayIssueAdmin && consoleUrl
+          ? { consoleUrl, view: adminUser.view, onIssue: adminUser.run }
           : undefined
       }
       power={
