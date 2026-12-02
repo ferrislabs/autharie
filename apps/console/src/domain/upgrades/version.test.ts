@@ -29,6 +29,17 @@ describe('compareVersions', () => {
     expect(compareVersions('9.0.0', '10.0.0')).toBeLessThan(0)
     expect(compareVersions('26.1.0', '26.1.0')).toBe(0)
   })
+
+  /** Dropping the tag made rc1 and rc2 equal, so no upgrade was offered between them. */
+  it('orders prereleases by semver rules', () => {
+    expect(compareVersions('0.11.0-rc1', '0.11.0-rc2')).toBeLessThan(0)
+    expect(compareVersions('0.11.0-rc2', '0.11.0')).toBeLessThan(0)
+    expect(compareVersions('0.10.3', '0.11.0-rc1')).toBeLessThan(0)
+    expect(compareVersions('1.0.0-rc.2', '1.0.0-rc.10')).toBeLessThan(0)
+    expect(compareVersions('1.0.0-1', '1.0.0-alpha')).toBeLessThan(0)
+    expect(compareVersions('1.0.0-alpha', '1.0.0-alpha.1')).toBeLessThan(0)
+    expect(compareVersions('1.0.0+build.1', '1.0.0')).toBe(0)
+  })
 })
 
 describe('changeBetween', () => {
@@ -82,6 +93,17 @@ describe('nextUpgrade', () => {
     ])
 
     expect(offered).toBeNull()
+  })
+
+  it('offers the next release candidate', () => {
+    const offered = nextUpgrade('0.11.0-rc1', [
+      release('0.11.0-rc1', 'deprecated'),
+      release('0.11.0-rc2'),
+      release('0.10.3'),
+    ])
+
+    expect(offered?.id.version).toBe('0.11.0-rc2')
+    expect(changeBetween('0.11.0-rc1', '0.11.0-rc2')).toBe('patch')
   })
 
   it('offers nothing when the deployment is already on the newest', () => {

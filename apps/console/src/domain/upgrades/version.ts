@@ -2,22 +2,26 @@ import type { Schemas } from '@/api/api.client'
 
 export type VersionChange = 'patch' | 'minor' | 'major'
 
-type Parts = [number, number, number]
+type Parts = { core: [number, number, number]; pre: string[] }
 
 /**
- * Build metadata and prerelease tags are dropped rather than compared. The
- * catalogue is the authority on what may be installed, so the screen only has
- * to order what it is given.
+ * Build metadata is dropped. The prerelease tag is kept: without it rc1 and
+ * rc2 read as the same version and the screen offers no upgrade between them.
  */
 function parse(version: string): Parts | null {
-  const core = version.trim().split(/[-+]/)[0]
+  const withoutBuild = version.trim().split('+')[0]
+  const dash = withoutBuild.indexOf('-')
+  const core = dash === -1 ? withoutBuild : withoutBuild.slice(0, dash)
+  const pre = dash === -1 ? [] : withoutBuild.slice(dash + 1).split('.')
+  if (pre.some((identifier) => identifier === '')) return null
+
   const parts = core.split('.')
   if (parts.length !== 3) return null
 
   const numbers = parts.map((part) => (/^\d+$/.test(part) ? Number(part) : Number.NaN))
   if (numbers.some(Number.isNaN)) return null
 
-  return numbers as Parts
+  return { core: numbers as Parts['core'], pre }
 }
 
 /**
@@ -31,15 +35,34 @@ export function isVersion(value: string): boolean {
   return parse(value) !== null
 }
 
+function compareIdentifiers(a: string, b: string): number {
+  const aNumeric = /^\d+$/.test(a)
+  const bNumeric = /^\d+$/.test(b)
+  if (aNumeric && bNumeric) return Number(a) - Number(b)
+  if (aNumeric) return -1
+  if (bNumeric) return 1
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
+/** Semver precedence, the order the control plane uses. */
 export function compareVersions(a: string, b: string): number {
   const left = parse(a)
   const right = parse(b)
   if (!left || !right) return 0
 
   for (let i = 0; i < 3; i++) {
-    if (left[i] !== right[i]) return left[i] - right[i]
+    if (left.core[i] !== right.core[i]) return left.core[i] - right.core[i]
   }
-  return 0
+
+  if (left.pre.length === 0 || right.pre.length === 0) {
+    return right.pre.length - left.pre.length
+  }
+
+  for (let i = 0; i < Math.min(left.pre.length, right.pre.length); i++) {
+    const order = compareIdentifiers(left.pre[i], right.pre[i])
+    if (order !== 0) return order
+  }
+  return left.pre.length - right.pre.length
 }
 
 /**
@@ -52,8 +75,8 @@ export function changeBetween(from: string, to: string): VersionChange | null {
   if (!current || !target) return null
   if (compareVersions(from, to) >= 0) return null
 
-  if (target[0] !== current[0]) return 'major'
-  if (target[1] !== current[1]) return 'minor'
+  if (target.core[0] !== current.core[0]) return 'major'
+  if (target.core[1] !== current.core[1]) return 'minor'
   return 'patch'
 }
 
